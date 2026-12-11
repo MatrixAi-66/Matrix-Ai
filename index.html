@@ -299,6 +299,7 @@ textarea {
   </div>
 </div>
 
+
 <script>
 const input = document.getElementById("question");
 const chat = document.getElementById("chat");
@@ -308,9 +309,218 @@ function ask(text) {
   sendMessage();
 }
 
+function escapeHTML(str) {
+  return String(str).replace(/[&<>"']/g, c => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;",
+    '"': "&quot;", "'": "&#39;"
+  })[c]);
+}
+
+// Mathematical expression parser
+function solveExpression(source) {
+  const tokens = source.match(/\d+(?:\.\d+)?|[xy]|[()+\-*/^]/gi);
+  if (!tokens || tokens.join("") !== source.replace(/\s/g, "")) {
+    throw Error("Please enter a valid mathematical expression.");
+  }
+
+  let pos = 0;
+
+  function expression() {
+    let value = term();
+    while (tokens[pos] === "+" || tokens[pos] === "-") {
+      const op = tokens[pos++];
+      const next = term();
+      value = op === "+"
+        ? { a: value.a + next.a, b: value.b + next.b }
+        : { a: value.a - next.a, b: value.b - next.b };
+    }
+    return value;
+  }
+
+  function term() {
+    let value = power();
+    while (tokens[pos] === "*" || tokens[pos] === "/") {
+      const op = tokens[pos++];
+      const next = power();
+
+      if (op === "*") {
+        if (value.a !== 0 && next.a !== 0)
+          throw Error("This equation is beyond the basic linear solver.");
+        value = {
+          a: value.a * next.b + next.a * value.b,
+          b: value.b * next.b
+        };
+      } else {
+        if (next.a !== 0 || next.b === 0)
+          throw Error("Division by a variable or zero is not supported.");
+        value = {
+          a: value.a / next.b,
+          b: value.b / next.b
+        };
+      }
+    }
+    return value;
+  }
+
+  function power() {
+    let value = atom();
+    if (tokens[pos] === "^") {
+      pos++;
+      const exponent = atom();
+      if (value.a !== 0 || exponent.a !== 0)
+        throw Error("Powers with variables are not supported yet.");
+      value = { a: 0, b: Math.pow(value.b, exponent.b) };
+    }
+    return value;
+  }
+
+  function atom() {
+    const token = tokens[pos++];
+    if (token === "(") {
+      const value = expression();
+      if (tokens[pos++] !== ")") throw Error("Missing closing bracket.");
+      return value;
+    }
+    if (token === "-") {
+      const value = atom();
+      return { a: -value.a, b: -value.b };
+    }
+    if (token === "+") return atom();
+    if (/^[xy]$/i.test(token || "")) return { a: 1, b: 0 };
+    if (token && !isNaN(Number(token)))
+      return { a: 0, b: Number(token) };
+    throw Error("I couldn't understand that expression.");
+  }
+
+  const result = expression();
+  if (pos !== tokens.length) throw Error("Please check your expression.");
+  return result;
+}
+
+function formatNumber(n) {
+  if (!Number.isFinite(n)) return "undefined";
+  return Number(n.toFixed(6)).toString();
+}
+
+function solveMath(question) {
+  const q = question.toLowerCase().trim();
+  const hindi = /kya|kaise|kitna|nikalo|batao|samjhao|hai|hoga|hindi/.test(q);
+
+  const answer = (title, steps, result) =>
+    `<strong>${title}</strong><br><br>${steps.join("<br>")}<br><br><strong>Answer: ${result}</strong>`;
+
+  // Percentage
+  let m = q.match(/(\d+(?:\.\d+)?)\s*%\s*(?:of|ka|ke|ki)\s*(\d+(?:\.\d+)?)/);
+  if (m) {
+    const result = Number(m[1]) * Number(m[2]) / 100;
+    return answer("Percentage solution", [
+      `Step 1: Percentage = ${m[1]}%`,
+      `Step 2: Number = ${m[2]}`,
+      `Step 3: (${m[1]} × ${m[2]}) ÷ 100`,
+      `Step 4: ${formatNumber(result)}`
+    ], formatNumber(result));
+  }
+
+  // Geometry
+  const nums = q.match(/\d+(?:\.\d+)?/g)?.map(Number) || [];
+
+  if (/area|क्षेत्रफल/.test(q)) {
+    if (/circle|वृत्त/.test(q) && nums.length) {
+      const r = nums[0], result = Math.PI * r * r;
+      return answer("Area of a circle", [
+        "Formula: π × r × r",
+        `Step 1: π × ${r} × ${r}`,
+        `Step 2: ${formatNumber(result)}`
+      ], formatNumber(result));
+    }
+    if (/triangle|त्रिभुज/.test(q) && nums.length >= 2) {
+      const result = nums[0] * nums[1] / 2;
+      return answer("Area of a triangle", [
+        "Formula: ½ × base × height",
+        `Step 1: ½ × ${nums[0]} × ${nums[1]}`,
+        `Step 2: ${formatNumber(result)}`
+      ], formatNumber(result));
+    }
+    if (/square|वर्ग/.test(q) && nums.length) {
+      const result = nums[0] ** 2;
+      return answer("Area of a square", [
+        "Formula: side × side",
+        `Step 1: ${nums[0]} × ${nums[0]}`,
+        `Step 2: ${formatNumber(result)}`
+      ], formatNumber(result));
+    }
+    if (/rectangle|आयत/.test(q) && nums.length >= 2) {
+      const result = nums[0] * nums[1];
+      return answer("Area of a rectangle", [
+        "Formula: length × breadth",
+        `Step 1: ${nums[0]} × ${nums[1]}`,
+        `Step 2: ${formatNumber(result)}`
+      ], formatNumber(result));
+    }
+  }
+
+  if (/perimeter|परिमाप/.test(q)) {
+    if (/square|वर्ग/.test(q) && nums.length) {
+      const result = 4 * nums[0];
+      return answer("Perimeter of a square", [
+        "Formula: 4 × side",
+        `Step 1: 4 × ${nums[0]}`,
+        `Step 2: ${formatNumber(result)}`
+      ], formatNumber(result));
+    }
+    if (/rectangle|आयत/.test(q) && nums.length >= 2) {
+      const result = 2 * (nums[0] + nums[1]);
+      return answer("Perimeter of a rectangle", [
+        "Formula: 2 × (length + breadth)",
+        `Step 1: 2 × (${nums[0]} + ${nums[1]})`,
+        `Step 2: ${formatNumber(result)}`
+      ], formatNumber(result));
+    }
+  }
+
+  // Linear equations
+  if (q.includes("=") && /[xy]/i.test(q)) {
+    const sides = q.split("=");
+    if (sides.length !== 2) throw Error("Please enter one equation at a time.");
+
+    const left = solveExpression(sides[0].replace(/\s/g, ""));
+    const right = solveExpression(sides[1].replace(/\s/g, ""));
+    const a = left.a - right.a;
+    const b = right.b - left.b;
+
+    if (Math.abs(a) < 1e-10)
+      throw Error("This equation does not have one unique solution.");
+
+    const result = b / a;
+    return answer("Let's solve your equation", [
+      `Step 1: ${formatNumber(a)}x = ${formatNumber(b)}`,
+      `Step 2: x = ${formatNumber(b)} ÷ ${formatNumber(a)}`,
+      `Step 3: x = ${formatNumber(result)}`
+    ], "x = " + formatNumber(result));
+  }
+
+  // Basic arithmetic and fractions
+  let expression = q
+    .replace(/what is|calculate|solve|find|answer|please|kitna hota hai|nikalo|batao|=?\?/g, "")
+    .replace(/[×x]/g, "*")
+    .replace(/÷/g, "/")
+    .replace(/,/g, "")
+    .trim();
+
+  if (/^[\d\s.+\-*/^()]+$/.test(expression) && /\d/.test(expression)) {
+    const result = solveExpression(expression);
+    if (result.a !== 0) throw Error("Please enter an equation with an equals sign.");
+    return answer("Step-by-step calculation", [
+      `Expression: ${expression}`,
+      `Calculation result: ${formatNumber(result.b)}`
+    ], formatNumber(result.b));
+  }
+
+  throw Error("I couldn't understand this question yet. Try a calculation, percentage, linear equation, or geometry question.");
+}
+
 function sendMessage() {
   const text = input.value.trim();
-
   if (!text) return;
 
   document.getElementById("welcome").style.display = "none";
@@ -323,18 +533,16 @@ function sendMessage() {
 
   const reply = document.createElement("div");
   reply.className = "message assistant";
-  reply.innerHTML =
-    "<strong>Matrix AI</strong><br><br>" +
-    "Your question has been received! This is the first visual version of Matrix AI.<br><br>" +
-    "The real AI brain is not connected yet. We will add mathematical reasoning, image analysis and multilingual conversations in our next development stage.";
+
+  try {
+    reply.innerHTML = solveMath(text);
+  } catch (error) {
+    reply.innerHTML = `<strong>Let's try again!</strong><br>${escapeHTML(error.message)}`;
+  }
 
   chat.appendChild(reply);
-
   input.value = "";
-  window.scrollTo({
-    top: document.body.scrollHeight,
-    behavior: "smooth"
-  });
+  window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" });
 }
 
 function newChat() {
@@ -351,6 +559,7 @@ input.addEventListener("keydown", function(e) {
   }
 });
 </script>
+
 
 </body>
 </html>
