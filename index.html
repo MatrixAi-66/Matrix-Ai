@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Matrix AI - Your Personal Math Tutor</title>
+
+<style>
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: Arial, sans-serif;
+  background: #ffffff;
+  color: #17251d;
+  min-height: 100vh;
+}
+
+header {
+  height: 65px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 18px;
+  border-bottom: 1px solid #e8eee9;
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 21px;
+  font-weight: 800;
+  color: #176b3b;
+}
+
+.logo-icon {
+  width: 37px;
+  height: 37px;
+  background: #168b4c;
+  color: white;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  font-size: 22px;
+}
+
+.new-chat {
+  background: #edf7f0;
+  border: none;
+  padding: 10px 14px;
+  border-radius: 10px;
+  color: #176b3b;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+main {
+  max-width: 800px;
+  margin: auto;
+  padding: 70px 20px 150px;
+}
+
+.welcome {
+  text-align: center;
+  margin-bottom: 38px;
+}
+
+.welcome-icon {
+  width: 66px;
+  height: 66px;
+  margin: 0 auto 20px;
+  display: grid;
+  place-items: center;
+  border-radius: 22px;
+  background: #e8f6ed;
+  color: #168b4c;
+  font-size: 34px;
+}
+
+h1 {
+  font-size: clamp(30px, 7vw, 43px);
+  margin-bottom: 12px;
+  letter-spacing: -1.5px;
+}
+
+h1 span {
+  color: #168b4c;
+}
+
+.subtitle {
+  color: #748078;
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.suggestions {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+  margin: 35px 0;
+}
+
+.suggestion {
+  border: 1px solid #e3ebe5;
+  background: white;
+  border-radius: 14px;
+  padding: 17px;
+  text-align: left;
+  cursor: pointer;
+  transition: .2s;
+}
+
+.suggestion:hover {
+  border-color: #168b4c;
+  background: #f5fbf6;
+}
+
+.suggestion strong {
+  display: block;
+  margin-bottom: 7px;
+  color: #176b3b;
+  font-size: 14px;
+}
+
+.suggestion small {
+  color: #7a857d;
+  font-size: 12px;
+}
+
+.chat {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.message {
+  padding: 15px 18px;
+  border-radius: 15px;
+  line-height: 1.7;
+  font-size: 15px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.user {
+  background: #edf7f0;
+  align-self: flex-end;
+  max-width: 85%;
+}
+
+.assistant {
+  background: #f7faf7;
+  border: 1px solid #e9f0eb;
+  align-self: stretch;
+}
+
+.assistant strong {
+  color: #168b4c;
+}
+
+.composer {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  padding: 15px 18px 20px;
+  background: linear-gradient(transparent, white 20%);
+}
+
+.composer-inner {
+  max-width: 760px;
+  margin: auto;
+  border: 1px solid #dce8df;
+  border-radius: 18px;
+  padding: 12px;
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  background: white;
+  box-shadow: 0 5px 25px #153b2010;
+}
+
+textarea {
+  flex: 1;
+  border: none;
+  outline: none;
+  resize: none;
+  font: inherit;
+  font-size: 15px;
+  min-height: 45px;
+  max-height: 110px;
+  padding: 12px 5px;
+}
+
+.send {
+  width: 43px;
+  height: 43px;
+  border: none;
+  border-radius: 12px;
+  background: #168b4c;
+  color: white;
+  font-size: 20px;
+  cursor: pointer;
+}
+
+.send:hover {
+  background: #106d3a;
+}
+
+.footer {
+  text-align: center;
+  font-size: 11px;
+  color: #9aa49d;
+  margin-top: 10px;
+}
+
+@media(max-width:480px) {
+  main {
+    padding-top: 55px;
+  }
+
+  .suggestions {
+    gap: 9px;
+  }
+
+  .suggestion {
+    padding: 13px;
+  }
+
+  .suggestion small {
+    font-size: 11px;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">M</div>
+    Matrix AI
+  </div>
+  <button class="new-chat" onclick="newChat()">+ New chat</button>
+</header>
+
+<main>
+  <section class="welcome" id="welcome">
+    <div class="welcome-icon">∑</div>
+
+    <h1>Let's solve <span>Math.</span></h1>
+
+    <p class="subtitle">
+      Your personal AI math tutor.<br>
+      Ask anything. Understand everything.
+    </p>
+  </section>
+
+  <section class="suggestions" id="suggestions">
+    <button class="suggestion" onclick="ask('Explain algebra in simple words')">
+      <strong>📘 Learn Algebra</strong>
+      <small>Understand algebra easily</small>
+    </button>
+
+    <button class="suggestion" onclick="ask('Solve 2x + 5 = 15 step by step')">
+      <strong>✏️ Solve Equations</strong>
+      <small>Step-by-step solutions</small>
+    </button>
+
+    <button class="suggestion" onclick="ask('Explain Pythagoras theorem')">
+      <strong>📐 Geometry</strong>
+      <small>Explore mathematical concepts</small>
+    </button>
+
+    <button class="suggestion" onclick="ask('What are mathematical identities?')">
+      <strong>🧠 Math Concepts</strong>
+      <small>Learn the why behind maths</small>
+    </button>
+  </section>
+
+  <section class="chat" id="chat"></section>
+</main>
+
+<div class="composer">
+  <div class="composer-inner">
+    <textarea id="question"
+      placeholder="Ask Matrix AI anything about maths..."
+      rows="1"></textarea>
+
+    <button class="send" onclick="sendMessage()">↑</button>
+  </div>
+
+  <div class="footer">
+    Matrix AI can make mistakes. Verify important answers.
+  </div>
+</div>
+
+<script>
+const input = document.getElementById("question");
+const chat = document.getElementById("chat");
+
+function ask(text) {
+  input.value = text;
+  sendMessage();
+}
+
+function sendMessage() {
+  const text = input.value.trim();
+
+  if (!text) return;
+
+  document.getElementById("welcome").style.display = "none";
+  document.getElementById("suggestions").style.display = "none";
+
+  const userMessage = document.createElement("div");
+  userMessage.className = "message user";
+  userMessage.textContent = text;
+  chat.appendChild(userMessage);
+
+  const reply = document.createElement("div");
+  reply.className = "message assistant";
+  reply.innerHTML =
+    "<strong>Matrix AI</strong><br><br>" +
+    "Your question has been received! This is the first visual version of Matrix AI.<br><br>" +
+    "The real AI brain is not connected yet. We will add mathematical reasoning, image analysis and multilingual conversations in our next development stage.";
+
+  chat.appendChild(reply);
+
+  input.value = "";
+  window.scrollTo({
+    top: document.body.scrollHeight,
+    behavior: "smooth"
+  });
+}
+
+function newChat() {
+  chat.innerHTML = "";
+  document.getElementById("welcome").style.display = "block";
+  document.getElementById("suggestions").style.display = "grid";
+  input.value = "";
+}
+
+input.addEventListener("keydown", function(e) {
+  if (e.key === "Enter" && !e.shiftKey) {
+    e.preventDefault();
+    sendMessage();
+  }
+});
+</script>
+
+</body>
+</html>
+
