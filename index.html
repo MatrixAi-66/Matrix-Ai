@@ -538,6 +538,61 @@ function sendMessage() {
   const text = input.value.trim();
   if (!text) return;
 
+  let conversation = conversations.find(
+    c => c.id === activeConversationId
+  );
+
+  if (!conversation) {
+    conversation = createConversation();
+  }
+
+  document.getElementById("welcome").style.display = "none";
+  document.getElementById("suggestions").style.display = "none";
+
+  // User message
+  const userMessage = document.createElement("div");
+  userMessage.className = "message user";
+  userMessage.textContent = text;
+  chat.appendChild(userMessage);
+
+  conversation.messages.push({
+    role: "user",
+    text: text
+  });
+
+  if (conversation.messages.length === 1) {
+    conversation.title = text.slice(0, 40);
+  }
+
+  // AI reply
+  const reply = document.createElement("div");
+  reply.className = "message assistant";
+
+  try {
+    reply.innerHTML = solveMath(text);
+  } catch (error) {
+    reply.innerHTML =
+      `<strong>Let's try again!</strong><br>${escapeHTML(error.message)}`;
+  }
+
+  chat.appendChild(reply);
+
+  conversation.messages.push({
+    role: "assistant",
+    html: reply.innerHTML
+  });
+
+  conversation.updatedAt = Date.now();
+
+  saveConversations();
+
+  input.value = "";
+
+  window.scrollTo({
+    top: document.body.scrollHeight,
+    behavior: "smooth"
+  });
+}
   document.getElementById("welcome").style.display = "none";
   document.getElementById("suggestions").style.display = "none";
 
@@ -561,9 +616,12 @@ function sendMessage() {
 }
 
 function newChat() {
+  activeConversationId = null;
   chat.innerHTML = "";
+
   document.getElementById("welcome").style.display = "block";
   document.getElementById("suggestions").style.display = "grid";
+
   input.value = "";
 }
 
@@ -571,7 +629,12 @@ input.addEventListener("keydown", function(e) {
   if (e.key === "Enter" && !e.shiftKey) {
     e.preventDefault();
     sendMessage();
-  }
+  }// Restore latest saved conversation
+if (conversations.length > 0) {
+  conversations.sort((a, b) => b.updatedAt - a.updatedAt);
+  loadConversation(conversations[0].id);
+}
+  
 });
 </script>
 
